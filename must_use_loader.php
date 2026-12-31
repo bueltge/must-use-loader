@@ -177,13 +177,17 @@ class must_use_loader {
 			// Get cached plugins.
 			$plugins = $this->get_transient();
 
+			// Debug is false, validate plugins from cache.
+			if ( $plugins && ! $this->validate_plugins( $plugins ) ) {
+				// Leave the cache empty, a plugin missing only for a moment, like during an update, is found by the next scan.
+				delete_site_transient( 'subdir_wpmu_plugins' );
+				$plugins = FALSE;
+			}
+
 			// Refresh if the transient is wrong.
 			if ( ! $plugins ) {
 				$plugins = $this->get_mu_plugins();
 			}
-
-			// Debug is false, validate plugins from cache.
-			$plugins = $this->validate_plugins( $plugins );
 		}
 
 		$this->plugins = $plugins;

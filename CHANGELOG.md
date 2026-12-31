@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+ * Refresh the plugin list when a cached plugin was deleted or renamed.
+
 ## 1.3.1 (2018-06-18)
 * Fix composer stable status.
 
