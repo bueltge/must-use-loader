@@ -113,6 +113,9 @@ class must_use_loader {
 
 		// Add row and content for all plugins, there include via this plugin.
 		add_action( 'after_plugin_row_must_use_loader.php', [ $this, 'list_subdir_mu_plugins' ] );
+
+		// Add the loaded plugins to Tools > Site Health > Info > Must Use Plugins.
+		add_filter( 'debug_information', [ $this, 'add_site_health_info' ] );
 	}
 
 	/**
@@ -412,5 +415,65 @@ class must_use_loader {
 			<?php
 
 		}
+	}
+
+	/**
+	 * Add the plugins loaded from subdirectories to the Must Use Plugins section of Site Health > Info.
+	 *
+	 * @param  array $info Debug information, keyed by section.
+	 *
+	 * @return array
+	 */
+	public function add_site_health_info( $info ) {
+
+		if ( empty( $this->plugins ) || ! isset( $info[ 'wp-mu-plugins' ][ 'fields' ] ) ) {
+			return $info;
+		}
+
+		$fields = $info[ 'wp-mu-plugins' ][ 'fields' ];
+
+		foreach ( $this->plugins as $plugin_file ) {
+			// Raw header values, Site Health expects plain text.
+			$data    = get_plugin_data( WPMU_PLUGIN_DIR . '/' . $plugin_file, FALSE, FALSE );
+			$name    = $data[ 'Name' ] ?: $plugin_file;
+			$version = $data[ 'Version' ];
+			$author  = $data[ 'Author' ];
+
+			// The strings are from WordPress core, so they use the core translations.
+			if ( $version && $author ) {
+				$value = sprintf( __( 'Version %1$s by %2$s' ), $version, $author );
+				$debug = sprintf( 'version: %s, author: %s', $version, $author );
+			} elseif ( $author ) {
+				$value = sprintf( __( 'By %s' ), $author );
+				$debug = sprintf( 'author: %s, version: (undefined)', $author );
+			} elseif ( $version ) {
+				$value = sprintf( __( 'Version %s' ), $version );
+				$debug = sprintf( 'author: (undefined), version: %s', $version );
+			} else {
+				$value = __( 'No version or author information is available.' );
+				$debug = 'author: (undefined), version: (undefined)';
+			}
+
+			// WordPress uses the name as key, add the file if another plugin has the same name.
+			$key = sanitize_text_field( $name );
+			if ( isset( $fields[ $key ] ) ) {
+				$key .= ' (' . $plugin_file . ')';
+			}
+
+			$fields[ $key ] = [
+				'label' => $name,
+				'value' => $value,
+				'debug' => $debug,
+			];
+		}
+
+		// Sort by name, like the list from WordPress.
+		uasort( $fields, function ( $a, $b ) {
+			return strnatcasecmp( $a[ 'label' ], $b[ 'label' ] );
+		} );
+
+		$info[ 'wp-mu-plugins' ][ 'fields' ] = $fields;
+
+		return $info;
 	}
 }
