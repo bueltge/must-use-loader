@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+ * Show plugins loaded from subdirectories in Site Health > Info > Must Use Plugins, #15.
+
 ## 1.3.1 (2018-06-18)
 * Fix composer stable status.
 
